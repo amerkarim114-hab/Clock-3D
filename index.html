@@ -299,39 +299,29 @@ scene.add(anchor);
 
 /* ---------------- pendulum ---------------- */
 const pendulum = new THREE.Group();
-pendulum.position.set((pos.barrel.x + pos.escape.x) / 2 + 0.4, 2.45, -0.78);
+pendulum.position.set(-5.75, 3.45, -0.55);
 scene.add(pendulum);
 (function buildPendulum(){
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 4.6, 10), steel);
-  rod.position.y = -2.3; pendulum.add(rod);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 6.0, 10), steel);
+  rod.position.y = -3.0; pendulum.add(rod);
   const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.12, 40), brass);
-  bob.rotation.x = Math.PI / 2; bob.position.y = -4.35; pendulum.add(bob);
+  bob.rotation.x = Math.PI / 2; bob.position.y = -5.65; pendulum.add(bob);
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), steel);
-  cap.position.set(0, -4.35, 0.1); pendulum.add(cap);
+  cap.position.set(0, -5.65, 0.1); pendulum.add(cap);
   const hook = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.03, 8, 20), steel);
   pendulum.add(hook);
 })();
 
-/* ---------------- back plate ---------------- */
-const plateBox = (function buildPlate(){
+/* ---------------- backdrop ---------------- */
+const plateBox = (function buildBackdrop(){
   const xs = CLOCK.ORDER.map(n => pos[n].x), ys = CLOCK.ORDER.map(n => pos[n].y);
-  const minX = Math.min(...xs) - 2.9, maxX = Math.max(...xs) + 2.9;
-  const minY = Math.min(...ys) - 2.6, maxY = Math.max(...ys) + 2.8;
-  const shape = new THREE.Shape();
-  const rr = 0.8;
-  shape.moveTo(minX + rr, minY);
-  shape.lineTo(maxX - rr, minY); shape.quadraticCurveTo(maxX, minY, maxX, minY + rr);
-  shape.lineTo(maxX, maxY - rr); shape.quadraticCurveTo(maxX, maxY, maxX - rr, maxY);
-  shape.lineTo(minX + rr, maxY); shape.quadraticCurveTo(minX, maxY, minX, maxY - rr);
-  shape.lineTo(minX, minY + rr); shape.quadraticCurveTo(minX, minY, minX + rr, minY);
-  const geo = new THREE.ExtrudeGeometry(shape, { depth:0.22, bevelEnabled:true, bevelSize:0.05, bevelThickness:0.05, bevelSegments:2, curveSegments:18 });
-  geo.translate(0, 0, -1.35);
-  scene.add(new THREE.Mesh(geo, plateMat));
-  [[minX + 0.9, minY + 0.9], [maxX - 0.9, minY + 0.9], [minX + 0.9, maxY - 0.9], [maxX - 0.9, maxY - 0.9]].forEach(([x, y]) => {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.2, 14), brassDark);
-    p.rotation.x = Math.PI / 2; p.position.set(x, y, -0.75); scene.add(p);
-  });
-  return { minX, maxX, minY, maxY };
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(30, 17), new THREE.MeshStandardMaterial({ color:0x101216, metalness:0.4, roughness:0.9 }));
+  back.position.set(2, 0.2, -3.1);
+  scene.add(back);
+  return {
+    minX: Math.min(...xs) - 2.9, maxX: Math.max(...xs) + 2.9,
+    minY: Math.min(...ys) - 2.6, maxY: Math.max(...ys) + 2.8
+  };
 })();
 
 /* ---------------- dial + hands ---------------- */
@@ -368,8 +358,8 @@ function dialTexture(){
 }
 
 const dialGroup = new THREE.Group();
-const dialR = 2.05;
-dialGroup.position.set(pos.center.x - 0.1, pos.center.y + 3.15, 0.55);
+const dialR = 2.0;
+dialGroup.position.set(-2.75, 1.15, 0.62);
 scene.add(dialGroup);
 (function buildDial(){
   const disc = new THREE.Mesh(new THREE.CircleGeometry(dialR, 64), new THREE.MeshStandardMaterial({ map: dialTexture(), roughness:0.85, metalness:0.02 }));
@@ -455,11 +445,13 @@ $('tbEscRev').textContent = CLOCK.escapeRevsPerMinute().toFixed(2) + ' per minut
 $('tbCenRev').textContent = Math.round(60 * CLOCK.centerRevsPerMinute()) + ' per hour';
 
 /* ---------------- camera framing ---------------- */
-const centre = new THREE.Vector3((plateBox.minX + plateBox.maxX) / 2 - 0.3, (plateBox.minY + plateBox.maxY) / 2 - 0.9, 0);
-const spanX = plateBox.maxX - plateBox.minX;
-const spanY = Math.max(plateBox.maxY - plateBox.minY, 8.2);
-const fit = Math.max(spanX * 1.05, spanY * 1.25);
-camera.position.set(centre.x + fit * 0.10, centre.y + fit * 0.22, fit * 1.15);
+const bounds = { minX: -6.4, maxX: 7.5, minY: -2.9, maxY: 3.6 };
+const centre = new THREE.Vector3((bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2 + 0.1, 0);
+const spanX = bounds.maxX - bounds.minX, spanY = bounds.maxY - bounds.minY;
+const aspect = innerWidth / innerHeight;
+const needH = spanY * 1.35, needW = spanX * 1.12 / aspect;
+const dist = Math.max(needH, needW) / (2 * Math.tan(23 * Math.PI / 180));
+camera.position.set(centre.x + dist * 0.05, centre.y + dist * 0.16, dist * 1.02);
 controls.target.copy(centre);
 controls.autoRotate = state.spin;
 camera.lookAt(centre);
